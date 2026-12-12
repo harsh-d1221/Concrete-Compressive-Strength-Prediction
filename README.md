@@ -30,6 +30,8 @@ Lasso was evaluated with 5-fold cross-validation on the training data using stan
 | 0.1 | 8.148 |
 | 1.0 | 8.729 |
 
+| Linear regression with `log1p(age)` | — | 5.43 | — |
+
 The best Lasso result is effectively tied with linear regression in cross-validation, so it has not shown a clear improvement. Lasso was not evaluated on the test set.
 
 ## Limitations
