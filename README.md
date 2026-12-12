@@ -1,50 +1,71 @@
 # Concrete Compressive Strength Prediction
 
-## Goal
-Predict the compressive strength of concrete (MPa) from its mix ingredients and age.
+A regression project exploring how to predict concrete compressive strength (MPa) from the mix ingredients and curing age.
 
-## Data
-[UCI Concrete Compressive Strength](https://archive.ics.uci.edu/dataset/165/concrete): 1030 rows, 8 inputs and 1 target.
-I found no missing values and removed 25 duplicate rows (assumed to be repeated entries), leaving 1005.
-To run the notebook, download `Concrete_Data.xls` and place it in the same folder.
+## Dataset
 
-## Method
-- 80/20 random train/test split (`random_state=42`)
-- Baseline: predict the mean training strength
-- Linear regression, with 5-fold cross-validation on the training data (features scaled inside a pipeline)
+The [UCI Concrete Compressive Strength dataset](https://archive.ics.uci.edu/dataset/165/concrete+compressive+strength) contains 1,030 samples, eight numerical input features, and one continuous target:
 
-## Results (MAE in MPa; lower is better)
+- Cement, blast furnace slag, fly ash, water
+- Superplasticizer, coarse aggregate, fine aggregate
+- Age in days
+- Target: concrete compressive strength in MPa
 
-| Model | Training MAE | 5-fold CV MAE | Test MAE |
+The data had no missing values. I found and removed 25 exact duplicate rows, leaving 1,005 rows. I treated those exact duplicates as repeated records.
+
+## Methods
+
+- Inspected the data types, missing values, duplicate rows, and feature distributions.
+- Compared a mean baseline, linear regression, and Lasso regression.
+- Tested replacing `age` with its natural log, `ln(age)`.
+- Compared linear regression and a Random Forest using five-fold `GroupKFold` cross-validation. Rows were grouped by ingredient amounts, excluding age, so the same mix at different ages stayed in one fold.
+
+## Results
+
+**MAE is in MPa; lower is better.**
+
+### Earlier row-wise experiments — exploratory
+
+| Model | Training MAE | Shuffled 5-fold CV MAE | Initial test MAE |
 |---|---:|---:|---:|
 | Mean baseline | 12.94 | — | — |
 | Linear regression | 7.96 | 8.10 | 8.90 |
-| Lasso (`alpha=0.001`) | — | 8.10 | — |
+| Lasso, `alpha=0.001` | — | 8.10 | — |
+| Lasso, `alpha=0.01` | — | 8.11 | — |
+| Lasso, `alpha=0.1` | — | 8.15 | — |
+| Lasso, `alpha=1.0` | — | 8.73 | — |
 
-Lasso was evaluated with 5-fold cross-validation on the training data using standardized features. The tested alpha values produced these mean CV MAEs:
+I inspected the initial test result while still comparing models, so I treat it as exploratory rather than a final performance estimate.
 
-| Lasso alpha | 5-fold CV MAE |
-|---:|---:|
-| 0.001 | 8.101 |
-| 0.01 | 8.109 |
-| 0.1 | 8.148 |
-| 1.0 | 8.729 |
+### Grouped five-fold cross-validation
 
-| Linear regression with `log1p(age)` | — | 5.43 | — |
+| Model | Age feature | Mean group CV MAE |
+|---|---|---:|
+| Linear regression | Original age | 8.086 |
+| Linear regression | `ln(age)` | 5.448 |
+| Random Forest | Original age | 4.348 |
 
-The best Lasso result is effectively tied with linear regression in cross-validation, so it has not shown a clear improvement. Lasso was not evaluated on the test set.
+These grouped CV scores were calculated on the training partition. The folds kept rows with the same ingredient mix together. They are not final group-held-out test scores and should not be compared directly with the earlier shuffled-fold scores.
 
 ## Limitations
 
-- This is a small dataset from one experimental source, so the results may not generalize to all concrete mixes.
-- Samples with the same ingredient mix at different ages may appear in both the training and test sets. This can make the test score optimistic when predicting strength for a completely new mix design.
-- I inspected the test score before finishing model comparisons. Treat the reported test MAE as exploratory; a fresh holdout should be used for a final performance estimate.
-- This project is for learning and is not suitable for structural design or construction decisions.
+- This dataset comes from one experimental source, so results may not generalize to all concrete mixes.
+- The initial random train/test split could place the same ingredient mix on both sides.
+- A final evaluation on a separate group-held-out test set has not been reported.
+- This is an educational project, not a tool for structural design or construction decisions.
 
 ## Next steps
 
-- Add plots for feature distributions, relationships with strength, and feature correlations.
-- Compare a log-transformed age feature and tree-based regression models using cross-validation.
-- Use a group-based split by ingredient mix to evaluate performance on unseen mix designs.
-- Analyze prediction errors by concrete age and strength range.
-- Add a `requirements.txt` file and clear instructions for running the notebook.
+- Create a group-based train/test split from the full cleaned dataset.
+- Compare models with grouped cross-validation on the training portion.
+- Evaluate the selected model once on the held-out group test set.
+- Add plots and prediction-error analysis.
+
+## Running the notebook
+
+The repository includes `code.ipynb` and `Concrete_Data.xls`. Install the required packages, then open the notebook in Jupyter:
+
+```bash
+pip install pandas numpy scikit-learn xlrd jupyter
+jupyter notebook code.ipynb
+```
